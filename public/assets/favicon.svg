@@ -1,0 +1,59 @@
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 64 64"
+>
+    <rect
+        width="64"
+        height="64"
+        rx="12"
+        fill="#2B180F"
+    />
+
+    <rect
+        x="5"
+        y="5"
+        width="54"
+        height="54"
+        rx="9"
+        fill="none"
+        stroke="#D9C2AA"
+        stroke-width="1.2"
+    />
+
+    <ellipse
+        cx="32"
+        cy="32"
+        rx="23"
+        ry="25"
+        fill="none"
+        stroke="#D9C2AA"
+        stroke-width="0.6"
+    />
+
+    <text
+        x="32"
+        y="33"
+        text-anchor="middle"
+        dominant-baseline="middle"
+        font-family="Georgia, serif"
+        font-size="21"
+        font-style="italic"
+        fill="#FFFCF3"
+    >
+        Q&amp;A
+    </text>
+
+    <path
+        d="M21 46 H43"
+        stroke="#D9C2AA"
+        stroke-width="1"
+        stroke-linecap="round"
+    />
+
+    <circle
+        cx="32"
+        cy="15"
+        r="2"
+        fill="#D9C2AA"
+    />
+</svg>
