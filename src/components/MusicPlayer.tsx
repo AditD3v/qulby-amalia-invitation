@@ -1,3 +1,4 @@
+
 import {
     forwardRef,
     useImperativeHandle,
@@ -37,9 +38,6 @@ const MusicPlayer = forwardRef<
     const audioRef =
         useRef<HTMLAudioElement>(null);
 
-    const initialized =
-        useRef(false);
-
     const [playing, setPlaying] =
         useState(false);
 
@@ -47,88 +45,22 @@ const MusicPlayer = forwardRef<
         useState(false);
 
     /* =====================================
-       GET MUSIC START POSITION
+       APPLY AUDIO VOLUME
     ===================================== */
 
-    function getStartPosition(
-        audio: HTMLAudioElement
-    ): number {
-        const configuredStart =
-            Number(wedding.music.startAt);
-
-        const startAt =
-            Number.isFinite(configuredStart)
-                ? Math.max(0, configuredStart)
-                : 0;
-
-        if (
-            Number.isFinite(audio.duration) &&
-            startAt >= audio.duration
-        ) {
-            return 0;
-        }
-
-        return startAt;
-    }
-
-    /* =====================================
-       GET MUSIC END POSITION
-    ===================================== */
-
-    function getEndPosition(
-        audio: HTMLAudioElement
-    ): number | null {
-        const endAt =
-            wedding.music.endAt;
-
-        const startAt =
-            getStartPosition(audio);
-
-        if (
-            typeof endAt !== "number" ||
-            !Number.isFinite(endAt) ||
-            endAt <= startAt
-        ) {
-            return null;
-        }
-
-        if (
-            Number.isFinite(audio.duration)
-        ) {
-            return Math.min(
-                endAt,
-                audio.duration
-            );
-        }
-
-        return endAt;
-    }
-
-    /* =====================================
-       INITIALIZE AUDIO
-    ===================================== */
-
-    function initializeAudio(
+    function applyVolume(
         audio: HTMLAudioElement
     ) {
+        const volume =
+            wedding.music.volume;
+
         audio.volume =
-            Math.max(
-                0,
-                Math.min(
-                    1,
-                    wedding.music.volume
+            Number.isFinite(volume)
+                ? Math.max(
+                    0,
+                    Math.min(1, volume)
                 )
-            );
-
-        if (
-            !initialized.current &&
-            audio.readyState >= 1
-        ) {
-            audio.currentTime =
-                getStartPosition(audio);
-
-            initialized.current = true;
-        }
+                : 0.7;
     }
 
     /* =====================================
@@ -169,43 +101,24 @@ const MusicPlayer = forwardRef<
 
         setAudioError(false);
 
-        if (audio.error) {
-            initialized.current = false;
+        /*
+            Reload audio apabila sebelumnya
+            terdapat error.
+        */
 
+        if (audio.error) {
             audio.load();
         }
 
-        initializeAudio(audio);
-
-        if (audio.readyState >= 1) {
-            const startAt =
-                getStartPosition(audio);
-
-            const endAt =
-                getEndPosition(audio);
-
-            /*
-                Pastikan posisi playback berada
-                di dalam rentang yang ditentukan.
-            */
-
-            if (
-                audio.currentTime < startAt ||
-                (
-                    endAt !== null &&
-                    audio.currentTime >= endAt
-                ) ||
-                audio.ended
-            ) {
-                audio.currentTime =
-                    startAt;
-            }
-        }
+        applyVolume(audio);
 
         /*
-            play() tetap dipanggil langsung
-            dari interaksi pengguna agar
-            kompatibel dengan mobile browser.
+            Playback dipanggil secara langsung
+            dari interaksi pengguna.
+
+            Menggunakan native audio playback
+            tanpa custom seeking agar kompatibel
+            dengan Cloudflare Pages dan Vercel.
         */
 
         void audio
@@ -231,112 +144,15 @@ const MusicPlayer = forwardRef<
 
         if (!audio) return;
 
-        if (audio.paused || audio.ended) {
+        if (
+            audio.paused ||
+            audio.ended ||
+            audio.error
+        ) {
             playMusic();
         } else {
             pauseMusic();
         }
-    }
-
-    /* =====================================
-       CUSTOM MUSIC RANGE
-
-       Qulby & Amalia:
-       00:44 - 01:31
-    ===================================== */
-
-    function handleTimeUpdate() {
-        const audio =
-            audioRef.current;
-
-        if (
-            !audio ||
-            audio.paused ||
-            audio.seeking
-        ) {
-            return;
-        }
-
-        const startAt =
-            getStartPosition(audio);
-
-        const endAt =
-            getEndPosition(audio);
-
-        /*
-            Mencegah playback berjalan
-            sebelum timestamp awal.
-        */
-
-        if (
-            audio.currentTime < startAt
-        ) {
-            audio.currentTime =
-                startAt;
-
-            return;
-        }
-
-        /*
-            Apabila endAt tidak tersedia,
-            biarkan musik berjalan sampai akhir.
-        */
-
-        if (endAt === null) {
-            return;
-        }
-
-        /*
-            Ketika mencapai endAt:
-            - Loop aktif: kembali ke startAt.
-            - Loop nonaktif: hentikan playback.
-        */
-
-        if (
-            audio.currentTime >= endAt
-        ) {
-            if (wedding.music.loop) {
-                audio.currentTime =
-                    startAt;
-            } else {
-                audio.pause();
-
-                audio.currentTime =
-                    startAt;
-
-                setPlaying(false);
-            }
-        }
-    }
-
-    /* =====================================
-       HANDLE MUSIC ENDED
-    ===================================== */
-
-    function handleEnded() {
-        const audio =
-            audioRef.current;
-
-        if (!audio) return;
-
-        const startAt =
-            getStartPosition(audio);
-
-        if (!wedding.music.loop) {
-            audio.currentTime =
-                startAt;
-
-            setPlaying(false);
-
-            return;
-        }
-
-        audio.currentTime =
-            startAt;
-
-        void audio
-            .play()
-            .catch(handlePlaybackError);
     }
 
     /* =====================================
@@ -358,19 +174,6 @@ const MusicPlayer = forwardRef<
     }
 
     /* =====================================
-       NATIVE LOOP CONFIGURATION
-    ===================================== */
-
-    const useNativeLoop =
-        wedding.music.loop &&
-        wedding.music.startAt === 0 &&
-        (
-            typeof wedding.music.endAt !== "number" ||
-            !Number.isFinite(wedding.music.endAt) ||
-            wedding.music.endAt <= 0
-        );
-
-    /* =====================================
        RENDER
     ===================================== */
 
@@ -380,13 +183,12 @@ const MusicPlayer = forwardRef<
                 ref={audioRef}
                 src={wedding.music.src}
                 preload="auto"
-                loop={useNativeLoop}
+                loop={wedding.music.loop}
                 onLoadedMetadata={(event) => {
-                    initializeAudio(
+                    applyVolume(
                         event.currentTarget
                     );
                 }}
-                onTimeUpdate={handleTimeUpdate}
                 onPlaying={() => {
                     setPlaying(true);
 
@@ -395,8 +197,15 @@ const MusicPlayer = forwardRef<
                 onPause={() => {
                     setPlaying(false);
                 }}
-                onEnded={handleEnded}
-                onError={() => {
+                onEnded={() => {
+                    setPlaying(false);
+                }}
+                onError={(event) => {
+                    console.error(
+                        "Music asset error:",
+                        event.currentTarget.error
+                    );
+
                     setPlaying(false);
 
                     setAudioError(true);

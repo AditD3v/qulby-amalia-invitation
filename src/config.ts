@@ -1,3 +1,4 @@
+
 export type OverlayPosition = {
     x: number;
     y: number;
@@ -55,8 +56,6 @@ export type MusicConfig = {
     src: string;
     title: string;
     volume: number;
-    startAt: number;
-    endAt?: number;
     loop: boolean;
 };
 
@@ -192,9 +191,12 @@ export const wedding = {
     /* =====================================
        BACKGROUND MUSIC
 
-       Start : 00:44
-       End   : 01:31
-       Loop  : 47 seconds
+       Original start : 00:44
+       Original end   : 01:31
+       Duration       : 47 seconds
+
+       Audio dipotong secara manual.
+       Menggunakan native audio loop.
     ===================================== */
 
     music: {
@@ -207,8 +209,6 @@ export const wedding = {
             "Terbuang Dalam Waktu - Barasuara (Peaceful Piano)",
 
         volume: 0.7,
-
-        startAt: 0,
 
         loop: true,
     } as MusicConfig,
@@ -568,8 +568,8 @@ export const wedding = {
     /* =====================================
        RSVP & GOOGLE SPREADSHEET
 
-       Sementara dinonaktifkan.
-       Section dan navigation tetap tersedia.
+       RSVP diaktifkan.
+       Section dan navigation tersedia.
     ===================================== */
 
     rsvp: {
