@@ -208,9 +208,7 @@ export const wedding = {
 
         volume: 0.7,
 
-        startAt: 44,
-
-        endAt: 91,
+        startAt: 0,
 
         loop: true,
     } as MusicConfig,
